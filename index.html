@@ -96,26 +96,39 @@
 
         /* FOOTER CONTROLS */
         .controls-footer { 
-            text-align: center; margin-top: 40px; padding: 30px; 
+            text-align: center; margin-top: 40px; padding: 25px; 
             background: rgba(0,0,0,0.2); border-radius: 12px;
-            display: flex; flex-direction: column; align-items: center; gap: 15px;
+            display: flex; flex-direction: column; align-items: center; gap: 12px;
         }
 
-        .filter-row { display: flex; gap: 10px; justify-content: center; width: 100%; max-width: 340px; }
-        select { background: #2c3440; color: white; border: none; padding: 12px; border-radius: 8px; font-size: 0.85rem; flex: 1; outline: none; }
+        .filter-row { display: flex; gap: 10px; justify-content: center; width: 100%; max-width: 420px; }
+        .filter-field { display: flex; flex-direction: column; align-items: flex-start; flex: 1; gap: 4px; }
+        .filter-label { font-size: 0.6rem; color: var(--text-sec); text-transform: uppercase; letter-spacing: 1px; padding-left: 2px; }
+
+        select, input[type="number"], input[type="text"] { 
+            background: #2c3440; color: white; border: 1px solid transparent; padding: 11px 12px; 
+            border-radius: 8px; font-size: 0.85rem; width: 100%; box-sizing: border-box; outline: none;
+            font-family: inherit; transition: border-color 0.2s;
+        }
+        select:focus, input:focus { border-color: var(--primary); }
+        input::placeholder { color: #789; font-size: 0.78rem; }
         
         .btn-sortear { 
             background: var(--primary); color: white; border: none; padding: 18px; 
-            border-radius: 10px; font-weight: bold; width: 100%; max-width: 340px; 
+            border-radius: 10px; font-weight: bold; width: 100%; max-width: 420px; 
             cursor: pointer; text-transform: uppercase; letter-spacing: 2px; transition: 0.3s;
+            margin-top: 6px;
         }
         .btn-sortear:hover { background: #7b7fc2; transform: translateY(-2px); }
+
+        .status-msg { font-size: 0.75rem; color: var(--text-sec); min-height: 16px; }
 
         @media (max-width: 500px) {
             .poster-container { flex: 0 0 95px; }
             .movie-title h1 { font-size: 1.3rem; }
             .btn-group { display: flex; flex-wrap: wrap; width: 100%; gap: 6px; justify-content: flex-start; }
             .btn-app { padding: 9px 12px; }
+            .filter-row { flex-direction: column; gap: 8px; }
         }
     </style>
 </head>
@@ -166,25 +179,70 @@
 
         <div class="controls-footer">
             <div class="filter-row">
-                <select id="filter-genre">
-                    <option value="">Géneros</option>
-                    <option value="28">Acción</option><option value="12">Aventura</option><option value="16">Animación</option>
-                    <option value="35">Comedia</option><option value="80">Crimen</option><option value="18">Drama</option>
-                    <option value="14">Fantasía</option><option value="27">Terror</option><option value="878">Sci-Fi</option>
-                    <option value="53">Thriller</option>
-                </select>
-                <select id="filter-decade">
-                    <option value="">Décadas</option>
-                    <option value="2020">2020s</option><option value="2010">2010s</option><option value="2000">2000s</option>
-                    <option value="1990">1990s</option><option value="1980">1980s</option><option value="1970">1970s</option>
-                </select>
+                <div class="filter-field">
+                    <label for="filter-genre" class="filter-label">Género</label>
+                    <select id="filter-genre">
+                        <option value="">Cualquiera</option>
+                        <option value="28">Acción</option>
+                        <option value="12">Aventura</option>
+                        <option value="16">Animación</option>
+                        <option value="35">Comedia</option>
+                        <option value="80">Crimen</option>
+                        <option value="99">Documental</option>
+                        <option value="18">Drama</option>
+                        <option value="10751">Familia</option>
+                        <option value="14">Fantasía</option>
+                        <option value="36">Historia</option>
+                        <option value="27">Terror</option>
+                        <option value="10402">Música</option>
+                        <option value="9648">Misterio</option>
+                        <option value="10749">Romance</option>
+                        <option value="878">Ciencia Ficción</option>
+                        <option value="10770">Película de TV</option>
+                        <option value="53">Thriller</option>
+                        <option value="10752">Bélica</option>
+                        <option value="37">Western</option>
+                    </select>
+                </div>
             </div>
+
+            <div class="filter-row">
+                <div class="filter-field">
+                    <label for="anio-desde" class="filter-label">Año desde</label>
+                    <input type="number" id="anio-desde" placeholder="Ej: 1970" min="1900" max="2026">
+                </div>
+                <div class="filter-field">
+                    <label for="anio-hasta" class="filter-label">Año hasta</label>
+                    <input type="number" id="anio-hasta" placeholder="Ej: 2026" min="1900" max="2026">
+                </div>
+            </div>
+
+            <div class="filter-row">
+                <div class="filter-field">
+                    <label for="filter-actor" class="filter-label">Actor / Actriz</label>
+                    <input type="text" id="filter-actor" placeholder="Nombre del actor...">
+                </div>
+                <div class="filter-field">
+                    <label for="filter-director" class="filter-label">Director/a</label>
+                    <input type="text" id="filter-director" placeholder="Nombre del director...">
+                </div>
+            </div>
+
+            <div id="status-msg" class="status-msg"></div>
             <button class="btn-sortear" onclick="sortear()">¡Sorprendeme!</button>
         </div>
     </div>
 
     <script>
         const API_KEY = 'b9911fb46e0e11491607c279cce876a1';
+
+        async function findPersonId(name) {
+            const cleanName = name.trim();
+            if (!cleanName) return null;
+            const resp = await fetch(`https://api.themoviedb.org/3/search/person?api_key=${API_KEY}&language=es-MX&query=${encodeURIComponent(cleanName)}`);
+            const data = await resp.json();
+            return (data.results && data.results.length > 0) ? data.results[0].id : null;
+        }
 
         async function loadMovie(movieId) {
             try {
@@ -204,24 +262,24 @@
 
                 if(details.backdrop_path) document.getElementById('hero').style.backgroundImage = `url(https://image.tmdb.org/t/p/w1280${details.backdrop_path})`;
                 document.getElementById('title').innerText = details.title;
-                document.getElementById('poster').src = `https://image.tmdb.org/t/p/w500${details.poster_path}`;
-                document.getElementById('year').innerText = details.release_date.split('-')[0];
+                document.getElementById('poster').src = details.poster_path ? `https://image.tmdb.org/t/p/w500${details.poster_path}` : '';
+                document.getElementById('year').innerText = details.release_date ? details.release_date.split('-')[0] : '';
                 document.getElementById('runtime').innerText = (details.runtime || 0) + " min";
                 document.getElementById('overview').innerText = details.overview || "Sinopsis no disponible.";
                 
                 const stars = Math.round(details.vote_average / 2);
                 document.getElementById('stars').innerHTML = '★'.repeat(stars) + '<span style="opacity:0.15">' + '★'.repeat(5-stars) + '</span>';
 
-                const dir = details.credits.crew.find(c => c.job === 'Director');
+                const dir = details.credits && details.credits.crew ? details.credits.crew.find(c => c.job === 'Director') : null;
                 document.getElementById('director').innerText = dir ? `Dirigida por ${dir.name}` : '';
 
-                document.getElementById('cast-list').innerHTML = details.credits.cast.slice(0, 12).map(a => `
+                document.getElementById('cast-list').innerHTML = (details.credits && details.credits.cast ? details.credits.cast.slice(0, 12) : []).map(a => `
                     <div class="cast-item">
                         <img src="${a.profile_path ? 'https://image.tmdb.org/t/p/w185' + a.profile_path : 'https://via.placeholder.com/60'}" class="cast-img">
                         <div style="font-size:0.55rem; color:#9ab; margin-top:5px; line-height:1.1;">${a.name}</div>
                     </div>`).join('');
 
-                const trailer = videos.results.find(v => v.type === 'Trailer' || v.type === 'Teaser');
+                const trailer = videos.results ? videos.results.find(v => v.type === 'Trailer' || v.type === 'Teaser') : null;
                 document.getElementById('btn-trailer').href = trailer ? `https://youtube.com/watch?v=${trailer.key}` : '#';
                 
                 if(details.imdb_id) {
@@ -235,23 +293,81 @@
                 document.getElementById('btn-lb').href = `https://letterboxd.com/search/${movieQuery}`;
                 document.getElementById('btn-tmdb').href = `https://www.themoviedb.org/search?query=${movieQuery}`;
 
-                document.getElementById('grid-display').innerHTML = similar.results.slice(0, 8).map(m => `
+                document.getElementById('grid-display').innerHTML = (similar.results ? similar.results.slice(0, 8) : []).filter(m => m.poster_path).map(m => `
                     <div class="grid-item" onclick="loadMovie(${m.id})"><img src="https://image.tmdb.org/t/p/w342${m.poster_path}"></div>`).join('');
                 
+                document.getElementById('status-msg').innerText = '';
                 window.scrollTo({ top: 0, behavior: 'smooth' });
-            } catch (e) { console.error(e); }
+            } catch (e) {
+                console.error(e);
+                document.getElementById('status-msg').innerText = 'Hubo un error al cargar la película.';
+            }
         }
 
         async function sortear() {
+            const statusEl = document.getElementById('status-msg');
+            statusEl.innerText = 'Buscando película...';
+
             const g = document.getElementById('filter-genre').value;
-            const d = document.getElementById('filter-decade').value;
-            let url = `https://api.themoviedb.org/3/discover/movie?api_key=${API_KEY}&language=es-MX&sort_by=vote_count.desc&page=${Math.floor(Math.random() * 8) + 1}`;
-            if (g) url += `&with_genres=${g}`;
-            if (d) url += `&primary_release_date.gte=${d}-01-01&primary_release_date.lte=${parseInt(d)+9}-12-31`;
-            const resp = await fetch(url);
-            const data = await resp.json();
-            if(data.results && data.results.length > 0) {
-                loadMovie(data.results[Math.floor(Math.random() * data.results.length)].id);
+            const desde = document.getElementById('anio-desde').value;
+            const hasta = document.getElementById('anio-hasta').value;
+            const actorName = document.getElementById('filter-actor').value;
+            const directorName = document.getElementById('filter-director').value;
+
+            try {
+                let actorId = null;
+                let directorId = null;
+
+                if (actorName.trim()) {
+                    actorId = await findPersonId(actorName);
+                    if (!actorId) {
+                        statusEl.innerText = `No se encontró el actor "${actorName.trim()}".`;
+                        return;
+                    }
+                }
+
+                if (directorName.trim()) {
+                    directorId = await findPersonId(directorName);
+                    if (!directorId) {
+                        statusEl.innerText = `No se encontró el director "${directorName.trim()}".`;
+                        return;
+                    }
+                }
+
+                const hasSpecificFilter = Boolean(g || desde || hasta || actorId || directorId);
+                let baseUrl = `https://api.themoviedb.org/3/discover/movie?api_key=${API_KEY}&language=es-MX&include_adult=false&sort_by=vote_count.desc`;
+
+                if (g) baseUrl += `&with_genres=${g}`;
+                if (desde) baseUrl += `&primary_release_date.gte=${desde}-01-01`;
+                if (hasta) baseUrl += `&primary_release_date.lte=${hasta}-12-31`;
+                if (actorId) baseUrl += `&with_cast=${actorId}`;
+                if (directorId) baseUrl += `&with_crew=${directorId}`;
+
+                const firstResp = await fetch(`${baseUrl}&page=1`);
+                const firstData = await firstResp.json();
+
+                if (!firstData.results || firstData.results.length === 0) {
+                    statusEl.innerText = 'No se encontraron películas con esa combinación.';
+                    return;
+                }
+
+                const maxPage = Math.min(firstData.total_pages || 1, hasSpecificFilter ? 5 : 8);
+                const chosenPage = Math.floor(Math.random() * maxPage) + 1;
+
+                let pool = firstData.results;
+                if (chosenPage !== 1) {
+                    const pageResp = await fetch(`${baseUrl}&page=${chosenPage}`);
+                    const pageData = await pageResp.json();
+                    if (pageData.results && pageData.results.length > 0) {
+                        pool = pageData.results;
+                    }
+                }
+
+                const chosenMovie = pool[Math.floor(Math.random() * pool.length)];
+                await loadMovie(chosenMovie.id);
+            } catch (e) {
+                console.error(e);
+                statusEl.innerText = 'Error al consultar TMDB.';
             }
         }
     </script>
