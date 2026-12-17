@@ -60,7 +60,7 @@
         /* ESTRELLAS LILA */
         .stars-row { color: var(--primary); font-size: 1.2rem; margin-top: 8px; letter-spacing: 1px; }
 
-        /* BOTONERA ADAPTADA AL TEXTO (SIN COBERTURA TOTAL AUTOMÁTICA) */
+        /* BOTONERA ADAPTADA AL TEXTO */
         .btn-group { display: flex; gap: 8px; margin-top: 15px; flex-wrap: wrap; justify-content: flex-start; }
         .btn-app {
             border: none; padding: 9px 15px; border-radius: 5px;
@@ -69,14 +69,12 @@
             display: inline-flex; align-items: center; justify-content: center;
         }
         
-        /* Colores asignados ajustados */
         .btn-trailer { background: var(--yt-red); color: white; }
         .btn-trailer:hover { background: #b31a12; }
 
         .btn-imdb { background: var(--imdb-gold); color: #14181c; }
         .btn-imdb:hover { background: #dfb311; }
 
-        /* Letterboxd con colores invertidos de base */
         .btn-lb { background: var(--lb-green); color: #14181c; }
         .btn-lb:hover { background: #2c3440; color: white; }
 
@@ -98,26 +96,56 @@
         .controls-footer { 
             text-align: center; margin-top: 40px; padding: 25px; 
             background: rgba(0,0,0,0.2); border-radius: 12px;
-            display: flex; flex-direction: column; align-items: center; gap: 12px;
+            display: flex; flex-direction: column; align-items: center; gap: 14px;
         }
 
         .filter-row { display: flex; gap: 10px; justify-content: center; width: 100%; max-width: 420px; }
-        .filter-field { display: flex; flex-direction: column; align-items: flex-start; flex: 1; gap: 4px; }
+        .filter-field { display: flex; flex-direction: column; align-items: flex-start; flex: 1; gap: 5px; width: 100%; }
+        .filter-label-row { display: flex; justify-content: space-between; align-items: center; width: 100%; }
         .filter-label { font-size: 0.6rem; color: var(--text-sec); text-transform: uppercase; letter-spacing: 1px; padding-left: 2px; }
+        .year-values { font-size: 0.78rem; color: var(--text-main); font-weight: 700; letter-spacing: 0.5px; }
 
-        select, input[type="number"], input[type="text"] { 
+        select, input[type="text"] { 
             background: #2c3440; color: white; border: 1px solid transparent; padding: 11px 12px; 
             border-radius: 8px; font-size: 0.85rem; width: 100%; box-sizing: border-box; outline: none;
             font-family: inherit; transition: border-color 0.2s;
         }
-        select:focus, input:focus { border-color: var(--primary); }
+        select:focus, input[type="text"]:focus { border-color: var(--primary); }
         input::placeholder { color: #789; font-size: 0.78rem; }
+
+        /* DESLIZADOR DOBLE DE AÑOS */
+        .range-slider {
+            position: relative; width: 100%; height: 28px; display: flex; align-items: center;
+        }
+        .slider-track {
+            position: absolute; width: 100%; height: 5px; background: #2c3440; border-radius: 99px;
+        }
+        .slider-fill {
+            position: absolute; height: 5px; background: var(--primary); border-radius: 99px;
+        }
+        .range-slider input[type="range"] {
+            position: absolute; width: 100%; margin: 0; padding: 0; background: none;
+            -webkit-appearance: none; appearance: none; pointer-events: none; outline: none;
+        }
+        .range-slider input[type="range"]::-webkit-slider-thumb {
+            -webkit-appearance: none; appearance: none; pointer-events: auto;
+            width: 16px; height: 16px; border-radius: 50%; background: var(--primary);
+            border: 2px solid #ffffff; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+            transition: transform 0.15s;
+        }
+        .range-slider input[type="range"]::-webkit-slider-thumb:hover { transform: scale(1.15); }
+        .range-slider input[type="range"]::-moz-range-thumb {
+            pointer-events: auto; width: 16px; height: 16px; border-radius: 50%; background: var(--primary);
+            border: 2px solid #ffffff; cursor: pointer; box-shadow: 0 2px 6px rgba(0,0,0,0.45);
+            transition: transform 0.15s;
+        }
+        .range-slider input[type="range"]::-moz-range-thumb:hover { transform: scale(1.15); }
         
         .btn-sortear { 
             background: var(--primary); color: white; border: none; padding: 18px; 
             border-radius: 10px; font-weight: bold; width: 100%; max-width: 420px; 
             cursor: pointer; text-transform: uppercase; letter-spacing: 2px; transition: 0.3s;
-            margin-top: 6px;
+            margin-top: 4px;
         }
         .btn-sortear:hover { background: #7b7fc2; transform: translateY(-2px); }
 
@@ -208,12 +236,16 @@
 
             <div class="filter-row">
                 <div class="filter-field">
-                    <label for="anio-desde" class="filter-label">Año desde</label>
-                    <input type="number" id="anio-desde" placeholder="Ej: 1970" min="1900" max="2026">
-                </div>
-                <div class="filter-field">
-                    <label for="anio-hasta" class="filter-label">Año hasta</label>
-                    <input type="number" id="anio-hasta" placeholder="Ej: 2026" min="1900" max="2026">
+                    <div class="filter-label-row">
+                        <span class="filter-label">Rango de años</span>
+                        <span id="year-display" class="year-values">1920 — 2026</span>
+                    </div>
+                    <div class="range-slider">
+                        <div class="slider-track"></div>
+                        <div id="slider-fill" class="slider-fill"></div>
+                        <input type="range" id="anio-desde" min="1920" max="2026" value="1920" oninput="updateYearSlider('min')">
+                        <input type="range" id="anio-hasta" min="1920" max="2026" value="2026" oninput="updateYearSlider('max')">
+                    </div>
                 </div>
             </div>
 
@@ -235,6 +267,38 @@
 
     <script>
         const API_KEY = 'b9911fb46e0e11491607c279cce876a1';
+        const YEAR_MIN = 1920;
+        const YEAR_MAX = 2026;
+
+        function updateYearSlider(changed) {
+            const minInput = document.getElementById('anio-desde');
+            const maxInput = document.getElementById('anio-hasta');
+            let minVal = parseInt(minInput.value);
+            let maxVal = parseInt(maxInput.value);
+
+            if (minVal > maxVal) {
+                if (changed === 'min') {
+                    minVal = maxVal;
+                    minInput.value = minVal;
+                } else {
+                    maxVal = minVal;
+                    maxInput.value = maxVal;
+                }
+            }
+
+            const total = YEAR_MAX - YEAR_MIN;
+            const leftPct = ((minVal - YEAR_MIN) / total) * 100;
+            const rightPct = ((maxVal - YEAR_MIN) / total) * 100;
+
+            const fill = document.getElementById('slider-fill');
+            fill.style.left = leftPct + '%';
+            fill.style.width = (rightPct - leftPct) + '%';
+
+            document.getElementById('year-display').innerText = `${minVal} — ${maxVal}`;
+        }
+
+        // Inicializa la barra al cargar la página
+        updateYearSlider('min');
 
         async function findPersonId(name) {
             const cleanName = name.trim();
@@ -309,8 +373,8 @@
             statusEl.innerText = 'Buscando película...';
 
             const g = document.getElementById('filter-genre').value;
-            const desde = document.getElementById('anio-desde').value;
-            const hasta = document.getElementById('anio-hasta').value;
+            const desde = parseInt(document.getElementById('anio-desde').value);
+            const hasta = parseInt(document.getElementById('anio-hasta').value);
             const actorName = document.getElementById('filter-actor').value;
             const directorName = document.getElementById('filter-director').value;
 
@@ -334,12 +398,15 @@
                     }
                 }
 
-                const hasSpecificFilter = Boolean(g || desde || hasta || actorId || directorId);
+                const useDesde = desde > YEAR_MIN;
+                const useHasta = hasta < YEAR_MAX;
+                const hasSpecificFilter = Boolean(g || useDesde || useHasta || actorId || directorId);
+
                 let baseUrl = `https://api.themoviedb.org/3/discover/movie?api_key=${API_KEY}&language=es-MX&include_adult=false&sort_by=vote_count.desc`;
 
                 if (g) baseUrl += `&with_genres=${g}`;
-                if (desde) baseUrl += `&primary_release_date.gte=${desde}-01-01`;
-                if (hasta) baseUrl += `&primary_release_date.lte=${hasta}-12-31`;
+                if (useDesde) baseUrl += `&primary_release_date.gte=${desde}-01-01`;
+                if (useHasta) baseUrl += `&primary_release_date.lte=${hasta}-12-31`;
                 if (actorId) baseUrl += `&with_cast=${actorId}`;
                 if (directorId) baseUrl += `&with_crew=${directorId}`;
 
